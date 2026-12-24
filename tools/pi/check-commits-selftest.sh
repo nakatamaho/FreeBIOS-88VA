@@ -75,6 +75,7 @@ bad 'implementer changes the spec' paths "$TESTS" "$(commit "$TESTS" "$IMPL_MSG"
 bad 'person writes a spec' paths "$MEAS" "$(commit "$MEAS" "$(person observer)" "specs/TST-001.md=$DRAFT")"
 bad 'code and expectation together' 'mixed paths' "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" "${CODE/42/43}" tests/T001.sh=43)"
 bad 'code and removed test together' 'mixed paths' "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" "${CODE/42/43}" tests/T001.sh-)"
+bad 'code before the measurement' 'constants evidence order' "$PLAN" "$(commit "$PLAN" "$IMPL_MSG" "$CODE")"
 bad 'code before any spec' 'constants evidence order' "$MEAS" "$(commit "$MEAS" "$IMPL_MSG" "$CODE")"
 bad 'code before the review' 'constants order' "$SPEC" "$(commit "$SPEC" "$IMPL_MSG" "$CODE")"
 HAND=$(commit "$SPEC" "$(person observer)" "specs/TST-001.md=$APPROVED")
