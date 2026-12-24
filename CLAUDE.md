@@ -5,10 +5,10 @@ in Japanese. Write code, comments and commit messages in English.
 
 ## What this session is
 
-It is an infrastructure session. It may work on `tools/pi/`, `Makefile`, `README.md`,
-`docs/observer/acceptance.md` and `PROVENANCE.md`, run Docker and git, and start the
-session scripts. Read `docs/observer/acceptance.md` (sections 11 and 12) and
-`tools/pi/README.md` before changing anything.
+It is an infrastructure session. It may work on `tools/pi/`, `.github/workflows/`,
+`Makefile`, `README.md`, `docs/observer/acceptance.md` and `PROVENANCE.md`, run Docker
+and git, and start the session scripts. Read `docs/observer/acceptance.md` (sections 11
+and 12) and `tools/pi/README.md` before changing anything.
 
 It is not the observer, the reviewer or the implementer. Those are separate pi
 sessions without memory, started only by `tools/pi/*.sh`.
@@ -32,6 +32,15 @@ sessions without memory, started only by `tools/pi/*.sh`.
 
 Commits are signed (`git commit -S`, `git merge --no-ff -S`). Show the diff and ask
 before each commit, merge or push, and before starting a session that costs money.
+
+Every commit of this session carries these fields, each exactly once and at the start
+of a line. Run `tools/pi/check-commits.sh` before each push.
+
+```text
+Role: infrastructure
+Tool: Claude Code, <provider/model>
+Session: <session id>
+```
 
 ## If something goes wrong
 
