@@ -18,6 +18,7 @@ FROM=$(g rev-parse --verify "$FROM^{commit}") || die "no such commit: $FROM"
 TO=$(g rev-parse --verify "$TO^{commit}") || die "no such commit: $TO"
 g merge-base --is-ancestor "$FROM" "$TO" || die "$FROM is not an ancestor of $TO"
 
+WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 REFUSED=0
 refuse() { echo "REFUSED ${C:0:12} $1: $2"; REFUSED=1; }
 
@@ -114,6 +115,25 @@ check_implementer() {
   # The parent, not this commit, must hold the approved specification.
   cited "$P"
   BASE=$P; why=$( (load_spec "$SPEC" && reviewed) 2>&1) || refuse order "$SPEC was not approved before this commit: ${why#*: }"
+  check_constants
+}
+
+# check_constants: the source files that this commit adds or changes.
+check_constants() {
+  local change file line; local -a files=() specs=()
+  for change in "${CHANGES[@]}"; do
+    if [[ $change == [!D]\ src/* ]]; then files+=("${change#* }"); fi
+  done
+  [[ ${#files[@]} -gt 0 ]] || return 0
+  rm -rf "$WORK/tree"; mkdir "$WORK/tree"
+  g archive "$C" | tar -x -C "$WORK/tree"
+  rm -rf "$WORK/tree/specs"
+  BASE=$P; mapfile -t specs < <(approved_specs)
+  for file in "${specs[@]}"; do
+    mkdir -p "$WORK/tree/${file%/*}"; g show "$P:$file" > "$WORK/tree/$file"
+  done
+  python3 -I "$HERE/check-constants.py" "$WORK/tree" "${files[@]}" > "$WORK/found" 2>&1 && return 0
+  while IFS= read -r line; do refuse constants "$line"; done < "$WORK/found"
 }
 
 check_verifier() {

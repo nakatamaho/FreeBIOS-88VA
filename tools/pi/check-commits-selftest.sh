@@ -33,6 +33,7 @@ session() {
 person() { printf 'x\n\nRole: %s\nSpec: TST-001\nTool: none\n' "$1"; }
 INFRA='x\n\nRole: infrastructure\nTool: none\n'
 BODY='The answer is 42.\n'
+CODE='src/a.asm=ANSWER equ 42 ; [TST-001]\n'
 DRAFT="Spec: TST-001\nStatus: draft\nEvidence: MEAS-001\n\n$BODY"
 
 # --- A correct history, from the request to the merged implementation ----------
@@ -50,7 +51,7 @@ REVIEW=$(commit "$SPEC" "$(session spec-reviewer MEAS-001 approved)" "specs/TST-
 VERIFIER='x\n\nRole: verifier\nSpec: TST-001\nEvidence: MEAS-001\nTool: none\n'
 TESTS=$(commit "$REVIEW" "$VERIFIER" tests/T001.sh=t)
 IMPL_MSG=$(session implementer MEAS-001 pass)
-IMPL=$(commit "$TESTS" "$IMPL_MSG" src/a.asm=42 docs/decisions/a.md=d)
+IMPL=$(commit "$TESTS" "$IMPL_MSG" "$CODE" docs/decisions/a.md=d)
 TOOLS=$(commit "$TESTS" "$INFRA" tools/x=1)
 plain() { git commit-tree "$(git merge-tree --write-tree "$1" "$2")" -p "$1" -p "$2" -m merge; }
 MERGE=$(plain "$TOOLS" "$IMPL")
@@ -67,20 +68,23 @@ bad 'no fields' fields "$ROOT" "$(commit "$ROOT" 'x\n' README.md=y)"
 bad 'unknown role' fields "$ROOT" "$(commit "$ROOT" "$(person author)" README.md=y)"
 bad 'two roles' fields "$ROOT" "$(commit "$ROOT" "${INFRA}Role: observer\n" README.md=y)"
 bad 'model without a session' fields "$ROOT" "$(commit "$ROOT" 'x\n\nRole: infrastructure\nTool: some model\n' README.md=y)"
-bad 'session without a log' fields "$TESTS" "$(commit "$TESTS" "$(grep -v ^Log- <<<"$IMPL_MSG")" src/a.asm=42)"
-bad 'infrastructure writes code' paths "$ROOT" "$(commit "$ROOT" "$INFRA" src/a.asm=42)"
+bad 'session without a log' fields "$TESTS" "$(commit "$TESTS" "$(grep -v ^Log- <<<"$IMPL_MSG")" "$CODE")"
+bad 'infrastructure writes code' paths "$ROOT" "$(commit "$ROOT" "$INFRA" "$CODE")"
 bad 'infrastructure writes a request' paths "$ROOT" "$(commit "$ROOT" "$INFRA" docs/observer/requests/TST-001.md=q)"
 bad 'implementer changes the spec' paths "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" specs/TST-001.md=x)"
 bad 'person writes a spec' paths "$MEAS" "$(commit "$MEAS" "$(person observer)" "specs/TST-001.md=$DRAFT")"
-bad 'code and expectation together' 'mixed paths' "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" src/a.asm=43 tests/T001.sh=43)"
-bad 'code and removed test together' 'mixed paths' "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" src/a.asm=43 tests/T001.sh-)"
-bad 'code before any spec' 'evidence order' "$MEAS" "$(commit "$MEAS" "$IMPL_MSG" src/a.asm=42)"
-bad 'code before the review' order "$SPEC" "$(commit "$SPEC" "$IMPL_MSG" src/a.asm=42)"
+bad 'code and expectation together' 'mixed paths' "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" "${CODE/42/43}" tests/T001.sh=43)"
+bad 'code and removed test together' 'mixed paths' "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" "${CODE/42/43}" tests/T001.sh-)"
+bad 'code before any spec' 'constants evidence order' "$MEAS" "$(commit "$MEAS" "$IMPL_MSG" "$CODE")"
+bad 'code before the review' 'constants order' "$SPEC" "$(commit "$SPEC" "$IMPL_MSG" "$CODE")"
 HAND=$(commit "$SPEC" "$(person observer)" "specs/TST-001.md=$APPROVED")
-bad 'code after a hand-made approval' order "$HAND" "$(commit "$HAND" "$IMPL_MSG" src/a.asm=42)"
+bad 'code after a hand-made approval' 'constants order' "$HAND" "$(commit "$HAND" "$IMPL_MSG" "$CODE")"
 EDITED=$(commit "$REVIEW" "$(session observer MEAS-001 drafted)" "specs/TST-001.md=${APPROVED}more\n")
-bad 'code after a changed spec' order "$EDITED" "$(commit "$EDITED" "$IMPL_MSG" src/a.asm=42)"
-bad 'code names other evidence' evidence "$TESTS" "$(commit "$TESTS" "${IMPL_MSG/Evidence: MEAS-001/Evidence: MEAS-002}" src/a.asm=42)"
+bad 'code after a changed spec' 'constants order' "$EDITED" "$(commit "$EDITED" "$IMPL_MSG" "$CODE")"
+bad 'code names other evidence' evidence "$TESTS" "$(commit "$TESTS" "${IMPL_MSG/Evidence: MEAS-001/Evidence: MEAS-002}" "$CODE")"
+bad 'number without a source' constants "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" 'src/a.asm=ANSWER equ 42\n')"
+DRAFTED=$(commit "$TESTS" "$(session observer MEAS-001 drafted | sed 's/TST-001/TST-002/')" "specs/TST-002.md=${DRAFT/TST-001/TST-002}")
+bad 'number from an unapproved spec' constants "$DRAFTED" "$(commit "$DRAFTED" "$IMPL_MSG" 'src/a.asm=ANSWER equ 42 ; [TST-002]\n')"
 bad 'spec cites a missing record' evidence "$MEAS" "$(commit "$MEAS" "$(session observer MEAS-002 drafted)" "specs/TST-001.md=${DRAFT/MEAS-001/MEAS-002}")"
 bad 'test before any spec' evidence "$MEAS" "$(commit "$MEAS" "$VERIFIER" tests/T001.sh=t)"
 bad 'observer approves' review "$MEAS" "$(commit "$MEAS" "$(session observer MEAS-001 drafted)" "specs/TST-001.md=${DRAFT/draft/reviewed}")"
@@ -91,8 +95,8 @@ RECORD=$(git show "$MEAS:measurements/MEAS-001.md")
 bad 'measurement before the plan' measurement "$REQUEST" "$(commit "$REQUEST" "$MEAS_MSG" "measurements/MEAS-001.md=$RECORD")"
 bad 'measurement edited' measurement "$SPEC" "$(commit "$SPEC" "$MEAS_MSG" measurements/MEAS-001.md=x)"
 bad 'document record edited' record "$PLAN" "$(commit "$PLAN" "$(session observer none planned)" measurements/DOC-001.md=y)"
-bad 'change hidden in a merge' merge "$TESTS" "$(commit "$TOOLS,$IMPL" merge src/a.asm=43 docs/decisions/a.md=d)"
-bad 'bad commit behind a merge' paths "$TESTS" "$(plain "$TOOLS" "$(commit "$TESTS" "$INFRA" src/a.asm=42)")"
+bad 'change hidden in a merge' merge "$TESTS" "$(commit "$TOOLS,$IMPL" merge "${CODE/42/43}" docs/decisions/a.md=d)"
+bad 'bad commit behind a merge' paths "$TESTS" "$(plain "$TOOLS" "$(commit "$TESTS" "$INFRA" "$CODE")")"
 bad 'second root' 'merge root' "$ROOT" "$(plain "$ROOT" "$(commit '' 'x' README.md=x tests/old.sh=x)" 2>/dev/null || \
   git commit-tree "$ROOT^{tree}" -p "$ROOT" -p "$(commit '' 'x' README.md=x tests/old.sh=x)" -m merge)"
 
@@ -113,7 +117,7 @@ run "$HERE/check-commits.sh" verbose > "$T/wrong" 2> "$T/right" &
 # --- Every rule matters: remove one at a time ------------------------------------
 RULES=$(grep -oE '\brefuse [a-z]+ "' "$HERE/check-commits.sh" | cut -d' ' -f2 | sort -u)
 for rule in $RULES; do
-  M=$T/mutant-$rule; mkdir "$M"; cp "$HERE"/{lib.sh,session.conf,check-commits.sh} "$M"
+  M=$T/mutant-$rule; mkdir "$M"; cp "$HERE"/{lib.sh,session.conf,check-commits.sh,check-constants.py} "$M"
   sed -i "s/\brefuse $rule \"/: \"/" "$M/check-commits.sh"
   run "$M/check-commits.sh" > "$M/wrong" &
 done
@@ -124,5 +128,8 @@ for rule in $RULES; do
   if [[ -s $T/mutant-$rule/wrong ]]; then echo "ok    without '$rule': $(wc -l < "$T/mutant-$rule/wrong") cases go wrong"
   else echo "FAIL  nothing notices that '$rule' is gone"; FAILED=1; fi
 done
+# The check of constants has its own cases and broken copies.
+python3 -I "$HERE/check-constants-selftest.py" || FAILED=1
+
 [[ $FAILED == 0 ]] && echo 'check-commits selftest: all passed' || echo 'check-commits selftest: FAILED'
 exit "$FAILED"

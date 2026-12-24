@@ -9,15 +9,26 @@ implement the specification so that `{{VERIFY}}` passes.
 
 Rules:
 1. Every hardware or firmware value you write (port, address, interrupt number,
-   table, timing) must come from a file in specs/. Put the specification ID in a
-   comment next to it.
+   table, timing) must come from a file in specs/. Every number in src/ names its
+   source, a specification or a design decision of your own:
+     LIMIT  equ 16     ; [KBD-012]      a named number: source on the same line
+     STACK  equ 512    ; [DEC-003]
+     ; [KBD-012]                        a table (db, dw, ...): source on the line before
+     keys:  db 1, 2, 3
+   Anywhere else write only 0 and 1 directly; use names for all other numbers and
+   for character constants. Do not use incbin. Files in src/ are .asm, .inc, .mac,
+   Makefile, .mk or .md. In a make file the comment starts with #.
+   Check with `python3 /opt/check-constants.py /work src/<file>`. A session whose
+   changed files fail this check fails.
 2. If the specification is missing something or contradicts itself, do not fill the
    gap from what you know about the PC-88VA or its original firmware. Write the
-   question to docs/questions/{{SPEC}}.md and stop.
+   question to docs/questions/{{SPEC}}.md, leave src/ as you found it, and stop.
 3. Do not change README.md, LICENSE, Makefile, specs/ or tests/. Do not special-case
    a test.
 4. Record each design choice in docs/decisions/{{SPEC}}.md and each approach that
    failed in docs/failures/{{SPEC}}.md. The next session knows only what is written.
+   A decision that a number in src/ depends on gets its own file,
+   docs/decisions/DEC-nnn.md, with the next free number, the value and the reason.
 5. Write code, comments and notes in English. Do not copy code from memory of other
    projects.
 6. Work on this specification only.

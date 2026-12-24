@@ -40,6 +40,8 @@ VERIFY_LINE=${VERIFY_CMD//'{{TEST}}'/$TEST}
 sed -e "s|{{SPEC}}|$SPEC|g" -e "s|{{TEST}}|$TEST|g" -e "s|{{VERIFY}}|$VERIFY_LINE|g" \
   "$HERE/task.md.in" > "$OUT/task.md"
 
+# The agent can run the same check of constants that decides below.
+EXTRA_MOUNTS=(--mount "type=bind,src=$HERE/check-constants.py,dst=/opt/check-constants.py,readonly")
 run_agent
 
 # --- Result: build a tree without running hooks or touching the checkout --------
@@ -85,14 +87,18 @@ if [[ $PI_EXIT -eq 0 ]]; then
       if g cat-file -e "$TREE:$path" 2>/dev/null; then final+=("$path"); fi
     done
     g archive "$TREE" -- "${final[@]}" | tar -x -C "$TMP/verify"
+    mapfile -t sources < <(g -c core.quotePath=false diff --name-only --no-renames --diff-filter=d "$BASE" "$TREE" -- src)
     set +e
+    # The work folder holds approved specifications only, unlike TREE.
+    { [[ ${#sources[@]} -eq 0 ]] || python3 -I "$HERE/check-constants.py" "$TMP/work" "${sources[@]}"; } > "$OUT/constants.txt" 2>&1
+    CONSTANTS_EXIT=$?
     timeout --kill-after=10s "$VERIFY_TIMEOUT" \
       docker run --name "$VERIFY" --network none "${LOCKED[@]}" \
         --mount "type=bind,src=$TMP/verify,dst=/work" \
         "$IMAGE_ID" sh -c "$VERIFY_LINE" > "$OUT/verify.txt" 2>&1
     VERIFY_EXIT=$?
     set -e
-    if [[ $VERIFY_EXIT -eq 0 ]]; then OUTCOME=pass; else OUTCOME=fail; fi
+    if [[ $VERIFY_EXIT -eq 0 && $CONSTANTS_EXIT -eq 0 ]]; then OUTCOME=pass; else OUTCOME=fail; fi
   fi
 fi
 [[ $OUTCOME != violation ]] || TREE=$(g rev-parse "$BASE^{tree}")
