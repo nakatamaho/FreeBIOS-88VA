@@ -175,5 +175,12 @@ while IFS=$'\t' read -r id _ _ sha; do
 done < "$T/logs/index.tsv"
 if git -C "$R" ls-tree -r --name-only "session/$(grep -m 1 pass "$T/logs/index.tsv" | cut -f1)" | grep '\.o$' >/dev/null; then echo 'FAIL  ignored file was committed'; FAILED=1; fi
 
+# Every commit that the scripts made, whatever its outcome, satisfies check-commits.sh.
+n=0
+for branch in $(git -C "$R" for-each-ref --format='%(refname:short)' refs/heads/session refs/heads/measurement); do
+  (cd "$R" && tools/pi/check-commits.sh "$branch^" "$branch") > "$T/out.txt" 2>&1 || { echo "FAIL  check-commits on $branch: $(cat "$T/out.txt")"; FAILED=1; n=$((n + 1)); }
+done
+[[ $n != 0 ]] || echo 'ok    check-commits accepts every session and measurement commit'
+
 [[ $FAILED == 0 ]] && echo 'selftest: all passed' || echo 'selftest: FAILED'
 exit "$FAILED"

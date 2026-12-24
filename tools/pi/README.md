@@ -62,6 +62,30 @@ tools/pi/run-session.sh KBD-012 T_KBD_012 openai   # GPT-6.3 Astra medium、API 
    tools/pi/selftest.sh
    ```
 
+## コミットの検査
+
+`main` に加わるコミットを、マージで入るものも含めて1つずつ調べる。push の前に実行する。
+
+```sh
+tools/pi/check-commits.sh             # a67b519 より後の全コミット
+tools/pi/check-commits-selftest.sh    # 検査の自己試験。約30秒。Docker は使わない
+```
+
+| 規則 | 拒否するもの |
+|---|---|
+| `fields` | `Role`、`Tool`、`Session` などが欠けている、重なっている、決めた値でない |
+| `paths` | 役割の範囲外のファイルの変更 |
+| `mixed` | `src/` と `tests/` を同時に変えたコミット |
+| `order` | 直前のコミットの時点で、仕様が審査済みでない実装 |
+| `evidence` | 仕様か根拠がコミットされていない、または `Evidence` が仕様と違う |
+| `review` | 審査によらない承認、審査側による仕様の本文の変更 |
+| `measurement`、`record` | 計画より先の測定、記録の書換え |
+| `merge`、`root` | 両親をそのまま合わせた結果と違うマージ、2つ目の最初のコミット |
+
+- 基盤の作業のコミットには `Role: infrastructure` と `Tool:` を付ける。`Tool: none` でなければ `Session:` も付ける。
+- 衝突を手で直したマージは拒否される。新しい `main` からセッションをやり直す。
+- 仕様 ID のない定数は、まだ検査していない。
+
 ## 仕様ファイル
 
 `specs/<ID>.md` の先頭に次の3行を書き、空行を挟んで本文を続ける。

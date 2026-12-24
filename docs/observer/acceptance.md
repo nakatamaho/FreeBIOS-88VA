@@ -55,12 +55,17 @@ A0000h +----------------------+
 コミットには次の項目を付け、欠けているものは自動検査で拒否する。
 
 ```text
-Role: observer | spec-reviewer | implementer | verifier
+Role: observer | spec-reviewer | implementer | verifier | infrastructure
 Spec: KBD-012
 Evidence: MEAS-034
 Session: <session id>
 Tool: <model and version, or none>
 ```
+
+- `infrastructure` は、起動スクリプト、設定、文書の作業である。`Spec` と `Evidence` は付けない。`src/`、`specs/`、`tests/`、`probes/`、`measurements/` と、依頼、計画、審査、決定の記録は変えられない。
+- `Session` は、`Tool: none`（人だけの作業）のときは付けない。
+- 検査は `tools/pi/check-commits.sh` が行う。**`a67b519` までの6コミットは、検査を作る前のもので項目がなく、対象から外す。**
+- マージのコミットには項目を付けない。代わりに、両親をそのままマージした結果と一致することを検査する。
 
 この記録が示すのは手順であり、法的な適合を保証するものではない。同じモデルが複数の役割を担う場合、会話を分けても学習済みの知識は分離されない。
 
