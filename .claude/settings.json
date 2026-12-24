@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.config/freebios-88va/**)",
+      "Read(~/freebios-88va-logs/**)",
+      "Read(~/freebios-88va-sources/**)",
+      "Read(//**/*.rom)",
+      "Read(//**/*.ROM)",
+      "Read(//**/*.d88)",
+      "Edit(/src/**)",
+      "Edit(/specs/**)",
+      "Edit(/tests/**)",
+      "Edit(/probes/**)",
+      "Edit(/measurements/**)",
+      "Edit(/docs/reviews/**)",
+      "Edit(/docs/decisions/**)",
+      "Edit(/docs/failures/**)",
+      "Edit(/docs/questions/**)",
+      "Edit(/docs/observer/requests/**)",
+      "Edit(/docs/observer/plans/**)",
+      "Edit(/docs/observer/incidents/**)"
+    ],
+    "ask": ["Bash(git commit *)", "Bash(git merge *)", "Bash(git push *)", "Bash(tools/pi/observe.sh *)", "Bash(tools/pi/review-spec.sh *)", "Bash(tools/pi/run-session.sh *)"]
+  }
+}
