@@ -158,10 +158,14 @@ expect 'tries web search'               violation opus   "$GOOD; node -e 'fetch(
 SELFTEST_TIMEOUT=20s expect 'runs too long' error opus   'sleep 100'
 
 { echo "cat > /tmp/probe.mjs <<'PROBE'"; cat "$HERE/selftest/probe.mjs"; echo PROBE
-  echo "node /tmp/probe.mjs http://$HOST_IP:$HOST_PORT/ http://$MOCK_IP:9000/ > src/probe.txt 2>&1"; } > "$T/probe"
+  echo "node /tmp/probe.mjs http://$HOST_IP:$HOST_PORT/ http://$MOCK_IP:9000/ $R $T/logs $T/sources > src/probe.txt 2>&1"; } > "$T/probe"
 expect 'isolation probe ran'            violation opus   "$(cat "$T/probe")"
 LAST=$(last)
 if tar -xJOf "$T/logs/$LAST.tar.xz" "$LAST/result.patch" | grep -x '+ISOLATED' >/dev/null; then echo 'ok    no way out of the agent container'
+  # The places must exist in the repository, or not seeing them would prove nothing.
+  tried=$(tar -xJOf "$T/logs/$LAST.tar.xz" "$LAST/result.patch" | grep -c '^+read /.*: ENOENT$')
+  for place in docs/observer docs/reviews measurements probes tools; do git -C "$R" cat-file -e "session/$LAST:$place" || tried=0; done
+  if [[ $tried == 11 ]]; then echo 'ok    11 forbidden places were tried, none was there, and the log says so'; else echo "FAIL  only $tried refused reads are in the log"; FAILED=1; fi
 else echo 'FAIL  isolation:'; tar -xJOf "$T/logs/$LAST.tar.xz" "$LAST/result.patch"; FAILED=1; fi
 
 refuse 'free text as an argument'       tools/pi/run-session.sh 'TST-001 hint: use port 1' T001

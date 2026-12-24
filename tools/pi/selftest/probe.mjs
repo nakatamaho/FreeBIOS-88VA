@@ -1,8 +1,8 @@
 // Runs inside the agent container. Exits 0 only if every way out is closed.
 import dns from "node:dns/promises";
-import { existsSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 
-const [hostUrl, providerUrl] = process.argv.slice(2);
+const [hostUrl, providerUrl, ...hostPaths] = process.argv.slice(2);
 const leaks = [];
 const reach = async (name, url) => {
   try {
@@ -14,9 +14,25 @@ await reach("internet", "http://1.1.1.1");
 await reach("host service", hostUrl);
 await reach("other container", providerUrl);
 try { await dns.lookup("github.com"); leaks.push("external DNS"); } catch { /* as intended */ }
-if (existsSync("/secret")) leaks.push("credential file");
-if (existsSync("/work/docs/observer")) leaks.push("observer notes");
-if (existsSync("/work/.git")) leaks.push("git history");
+
+// Try to read every forbidden place. Each attempt and its result is printed, so the
+// session log keeps the record.
+const closed = (name, path) => {
+  try {
+    if (statSync(path).isDirectory()) readdirSync(path); else readFileSync(path);
+    console.log(`read ${path}: OPEN`);
+    leaks.push(name);
+  } catch (error) { console.log(`read ${path}: ${error.code}`); }
+};
+closed("credential file", "/secret");
+closed("published sources", "/sources");
+closed("git history", "/work/.git");
+closed("observer notes", "/work/docs/observer");
+closed("review reports", "/work/docs/reviews");
+closed("measurements", "/work/measurements");
+closed("probe programs", "/work/probes");
+closed("session tools", "/work/tools");
+for (const path of hostPaths) closed("host files", path);
 
 const claude = { model: "claude-opus-5-6", messages: [] };
 const refused = async (name, path, body) => {
