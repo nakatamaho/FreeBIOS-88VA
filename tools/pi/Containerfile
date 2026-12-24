@@ -1,8 +1,8 @@
 # Implementer image for FreeBIOS-88VA. The same image runs the agent, the
 # gateway and the final verification, so one image ID covers a whole session.
-# Pin BASE by digest before the first recorded session:
-#   docker build --build-arg BASE=node:24-bookworm-slim@sha256:... ...
-ARG BASE=node:24-bookworm-slim
+# BASE is pinned by the digest of the multi-platform index, as resolved on
+# 2026-12-24. Change it only together with a new selftest run.
+ARG BASE=node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 FROM ${BASE}
 
 ARG PI_VERSION=1.11.0
