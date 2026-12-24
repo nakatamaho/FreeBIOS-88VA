@@ -34,7 +34,9 @@ tools/pi/run-session.sh KBD-012 T_KBD_012 openai   # GPT-6.3 Astra medium、API 
 ## 準備
 
 1. この一式を本体リポジトリの `tools/pi/` に置く。必要なものは Linux、Docker、Python 3、git、xz。動作は Docker 29.10 で確認した。隔離の設定（`gateway_mode_ipv4=isolated`）が効かない版では、自己試験が失敗する。
-2. イメージを作る。記録を残し始める前に、`BASE` をダイジェストで固定する。
+
+   **snap 版の Docker は使えない。** snap 版はホストの `/tmp` を共有できない。スクリプトは `/tmp` に作った一時フォルダをコンテナに見せるので、動かない。Docker 公式の apt リポジトリなどから入れた版を使う。`command -v docker` が `/snap/bin/docker` なら snap 版である。
+2. イメージを作る。`BASE` は `Containerfile` の中でダイジェストで固定してある。変えたときは、自己試験をやり直す。
 
    ```sh
    docker build -t freebios-88va-implementer -f tools/pi/Containerfile tools/pi
