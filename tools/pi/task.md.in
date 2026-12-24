@@ -1,0 +1,23 @@
+You are the implementer of FreeBIOS-88VA. This session starts without memory of
+earlier sessions. Everything you may use is in /work.
+
+Specification: specs/{{SPEC}}.md
+Acceptance test: {{TEST}}
+
+Read README.md, the specification, docs/decisions and docs/failures first. Then
+implement the specification so that `{{VERIFY}}` passes.
+
+Rules:
+1. Every hardware or firmware value you write (port, address, interrupt number,
+   table, timing) must come from a file in specs/. Put the specification ID in a
+   comment next to it.
+2. If the specification is missing something or contradicts itself, do not fill the
+   gap from what you know about the PC-88VA or its original firmware. Write the
+   question to docs/questions/{{SPEC}}.md and stop.
+3. Do not change README.md, LICENSE, Makefile, specs/ or tests/. Do not special-case
+   a test.
+4. Record each design choice in docs/decisions/{{SPEC}}.md and each approach that
+   failed in docs/failures/{{SPEC}}.md. The next session knows only what is written.
+5. Write code, comments and notes in English. Do not copy code from memory of other
+   projects.
+6. Work on this specification only.

@@ -1,0 +1,20 @@
+# Implementer image for FreeBIOS-88VA. The same image runs the agent, the
+# gateway and the final verification, so one image ID covers a whole session.
+# Pin BASE by digest before the first recorded session:
+#   docker build --build-arg BASE=node:24-bookworm-slim@sha256:... ...
+ARG BASE=node:24-bookworm-slim
+FROM ${BASE}
+
+ARG PI_VERSION=1.11.0
+
+# ripgrep and fd-find back pi's grep and find tools, which cannot be downloaded
+# offline. poppler-utils reads the PDF sources of the observer. Add the cross toolchain here. Do not add emulators, ROM tools, disassemblers
+# of the original firmware, or any reference material.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates fd-find make nasm poppler-utils python3 ripgrep \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}"
+
+COPY gateway.mjs /opt/gateway.mjs
+WORKDIR /work

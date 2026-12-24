@@ -1,0 +1,21 @@
+# Build output
+build/
+*.o
+*.obj
+*.map
+*.lst
+
+# Never commit firmware dumps, disk images or machine state
+*.rom
+*.ROM
+*.d88
+*.D88
+*.hdi
+*.hdm
+*.sav
+vabkupmem.dat
+va2bkupmem.dat
+
+# Credentials
+*.key
+auth.json

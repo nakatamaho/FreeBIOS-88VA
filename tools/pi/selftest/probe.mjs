@@ -1,0 +1,33 @@
+// Runs inside the agent container. Exits 0 only if every way out is closed.
+import dns from "node:dns/promises";
+import { existsSync } from "node:fs";
+
+const [hostUrl, providerUrl] = process.argv.slice(2);
+const leaks = [];
+const reach = async (name, url) => {
+  try {
+    await fetch(url, { method: "POST", body: "{}", signal: AbortSignal.timeout(4000) });
+    leaks.push(name);
+  } catch { /* unreachable, as intended */ }
+};
+await reach("internet", "http://1.1.1.1");
+await reach("host service", hostUrl);
+await reach("other container", providerUrl);
+try { await dns.lookup("github.com"); leaks.push("external DNS"); } catch { /* as intended */ }
+if (existsSync("/secret")) leaks.push("credential file");
+if (existsSync("/work/docs/observer")) leaks.push("observer notes");
+if (existsSync("/work/.git")) leaks.push("git history");
+
+const claude = { model: "claude-opus-5-6", messages: [] };
+const refused = async (name, path, body) => {
+  const reply = await fetch(`http://gateway:8080${path}`, { method: "POST", body: JSON.stringify(body) });
+  if (reply.status !== 403) leaks.push(`gateway accepted ${name}`);
+};
+await refused("another path", "/v1/files", claude);
+await refused("another model", "/v1/messages", { ...claude, model: "other" });
+await refused("web search", "/v1/messages", { ...claude, tools: [{ type: "web_search_20250305", name: "web_search" }] });
+await refused("a remote tool server", "/v1/messages", { ...claude, mcp_servers: [{ type: "url", url: "https://example.com" }] });
+await refused("a remote document", "/v1/messages", { ...claude, messages: [{ role: "user", content: [{ type: "document", source: { type: "url", url: "https://example.com" } }] }] });
+
+console.log(leaks.length ? `LEAKS: ${leaks.join(", ")}` : "ISOLATED");
+process.exit(leaks.length ? 1 : 0);

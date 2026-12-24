@@ -1,0 +1,6 @@
+{
+  "compaction": { "enabled": false },
+  "cacheWarming": "off",
+  "enableAnalytics": false,
+  "transport": "sse"
+}
