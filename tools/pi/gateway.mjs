@@ -35,7 +35,7 @@ const UPSTREAM_OVERRIDE = process.env.GW_TEST_UPSTREAM; // tests only
 
 const PROVIDERS = {
   // Claude Code on the login of a Claude plan (claude setup-token).
-  "claude-bridge": {
+  "anthropic": {
     path: "/v1/messages",
     upstream: "https://api.anthropic.com/v1/messages",
     credentials: () => ({ authorization: `Bearer ${SECRET}` }),

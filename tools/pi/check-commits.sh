@@ -144,7 +144,7 @@ check_verifier() {
 
 # check_session OUTCOMES: fields that close_session writes.
 check_session() {
-  matches Tool "$TOOL" 'pi [0-9][^ ]*, [a-z-]+/[^ ]+, [a-z]+'
+  matches Tool "$TOOL" '(pi|Claude Code) [0-9][^ ]*, [a-z-]+/[^ ]+, [a-z]+'
   matches Session "$SESSION" "[0-9]{8}T[0-9]{6}Z-$SPEC-[0-9a-f]{6}"
   one Outcome; OUTCOME=$VALUE; matches Outcome "$OUTCOME" "$1"
   one Log-SHA256; matches Log-SHA256 "$VALUE" '[0-9a-f]{64}'

@@ -10,8 +10,8 @@ It is an infrastructure session. It may work on `tools/pi/`, `.github/workflows/
 and git, and start the session scripts. Read `docs/observer/acceptance.md` (sections 11
 and 12) and `tools/pi/README.md` before changing anything.
 
-It is not the observer, the reviewer or the implementer. Those are separate pi
-sessions without memory, started only by `tools/pi/*.sh`.
+It is not the observer, the reviewer or the implementer. Those are separate sessions
+without memory, of Claude Code or pi in a container, started only by `tools/pi/*.sh`.
 
 ## Never
 

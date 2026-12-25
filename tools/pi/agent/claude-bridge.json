@@ -1,9 +1,0 @@
-{
-  "provider": {
-    "systemPromptPreset": false,
-    "userSettings": false,
-    "disableAllHooks": true,
-    "strictMcpConfig": true,
-    "autoMemoryEnabled": false
-  }
-}

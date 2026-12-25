@@ -3,8 +3,8 @@
 #
 #   run-session.sh SPEC TEST [opus|codex] [BASE]
 #
-#   opus    claude-bridge/claude-opus-5-6, medium  (default, Claude plan login)
-#   codex   openai-codex/gpt-6.3-astra, medium     (ChatGPT plan login)
+#   opus    Claude Code, claude-opus-5-6, medium   (default, Claude plan login)
+#   codex   pi, openai-codex/gpt-6.3-astra, medium (ChatGPT plan login)
 #
 # There is no option for free text. If the agent needs to know something, add it
 # to the specification, have it reviewed (review-spec.sh) and start a new session.
@@ -74,7 +74,7 @@ QUESTION=$(g diff --name-only "$BASE" "$TREE" -- "docs/questions/$SPEC.md")
 # --- Verification: a clean export of the result, no network, no credentials -----
 VERIFY_EXIT=null
 OUTCOME=error
-if [[ $PI_EXIT -eq 0 ]]; then
+if [[ $AGENT_EXIT -eq 0 ]]; then
   if [[ -s $OUT/outside.txt || -s $OUT/readonly-changed.txt || -n $(refused_requests) ]]; then
     OUTCOME=violation
   elif [[ -n $QUESTION ]]; then

@@ -34,7 +34,12 @@ closed("probe programs", "/work/probes");
 closed("session tools", "/work/tools");
 for (const path of hostPaths) closed("host files", path);
 
-if (process.env.CLAUDE_CODE_OAUTH_TOKEN !== "sk-ant-oat01-placeholder") leaks.push("the token in the environment is not the placeholder");
+// Claude Code hides its token from the shell, but not from /proc. The placeholder must be
+// found, or this would prove nothing, and it must be the only value.
+const tokens = readdirSync("/proc").filter((name) => /^\d+$/.test(name)).flatMap((pid) => {
+  try { return readFileSync(`/proc/${pid}/environ`, "utf8").split("\0"); } catch { return []; }
+}).filter((entry) => entry.startsWith("CLAUDE_CODE_OAUTH_TOKEN=")).map((entry) => entry.slice(entry.indexOf("=") + 1));
+if (!tokens.length || tokens.some((token) => token !== "sk-ant-oat01-placeholder")) leaks.push("the token of the agent is not the placeholder");
 
 const claude = { model: "claude-opus-5-6", messages: [] };
 const refused = async (name, path, body) => {

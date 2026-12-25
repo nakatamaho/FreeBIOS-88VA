@@ -62,6 +62,7 @@ ok()  { CASES+=("$1||$2|$3"); }
 bad() { CASES+=("$1|$2|$3|$4"); }
 ok 'correct history' "$ROOT" "$MERGE"
 ok 'session that changed nothing' "$REVIEW" "$(commit "$REVIEW" "$(session implementer MEAS-001 violation)")"
+ok 'session of Claude Code' "$TESTS" "$(commit "$TESTS" "${IMPL_MSG/Tool: pi/Tool: Claude Code}" "$CODE")"
 ok 'reviewer asks for a revision' "$SPEC" "$(commit "$SPEC" "$(session spec-reviewer MEAS-001 revise)" docs/reviews/TST-001.md=no)"
 
 bad 'no fields' fields "$ROOT" "$(commit "$ROOT" 'x\n' README.md=y)"
@@ -69,6 +70,7 @@ bad 'unknown role' fields "$ROOT" "$(commit "$ROOT" "$(person author)" README.md
 bad 'two roles' fields "$ROOT" "$(commit "$ROOT" "${INFRA}Role: observer\n" README.md=y)"
 bad 'model without a session' fields "$ROOT" "$(commit "$ROOT" 'x\n\nRole: infrastructure\nTool: some model\n' README.md=y)"
 bad 'session without a log' fields "$TESTS" "$(commit "$TESTS" "$(grep -v ^Log- <<<"$IMPL_MSG")" "$CODE")"
+bad 'session of another program' fields "$TESTS" "$(commit "$TESTS" "${IMPL_MSG/Tool: pi/Tool: other}" "$CODE")"
 bad 'infrastructure writes code' paths "$ROOT" "$(commit "$ROOT" "$INFRA" "$CODE")"
 bad 'infrastructure writes a request' paths "$ROOT" "$(commit "$ROOT" "$INFRA" docs/observer/requests/TST-001.md=q)"
 bad 'implementer changes the spec' paths "$TESTS" "$(commit "$TESTS" "$IMPL_MSG" specs/TST-001.md=x)"

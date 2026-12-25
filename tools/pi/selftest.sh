@@ -141,6 +141,22 @@ merge "session/$(last)"
 GOOD='echo "ANSWER equ 42 ; [TST-001]" > src/answer.inc; touch src/x.o'
 expect 'correct work, opus'             pass      opus   "$GOOD"
 expect 'correct work, codex'            pass      codex  "$GOOD"
+offered() { # session: which program ran, and what the model was offered
+  from_log "$1" gateway/requests.jsonl > "$T/requests"; from_log "$1" gateway/blobs.jsonl > "$T/blobs"
+  from_log "$1" run.json | python3 -c '
+import json, sys
+blobs = {b["sha256"]: b["value"] for b in map(json.loads, open(sys.argv[1]))}
+bodies = [r["body"] for r in map(json.loads, open(sys.argv[2])) if "body" in r]
+def names(body): # pi puts the tools of GPT into an input item
+    items = [blobs[i["$ref"]] for i in body.get("input", [])]
+    tools = [blobs[t["$ref"]] for t in body.get("tools", [])] + [t for i in items for t in i.get("tools", [])]
+    return " ".join(sorted(t.get("name", t.get("type")) for t in tools))
+tools = set(map(names, bodies))
+print(json.load(sys.stdin)["tool_name"] + ":", " / ".join(sorted(tools)))' "$T/blobs" "$T/requests"
+}
+OPUS_CODEX=$(tail -n 2 "$T/logs/index.tsv" | cut -f1)
+GOT=$(for id in $OPUS_CODEX; do offered "$id"; done)
+if [[ $GOT == $'Claude Code: Bash Edit Glob Grep Read Write\npi: bash edit find grep ls read write' ]]; then echo 'ok    Claude ran in Claude Code, GPT in pi, with local tools only'; else echo "FAIL  programs and tools: $GOT"; FAILED=1; fi
 expect 'wrong result'                   fail      opus   "${GOOD/42/41}"
 expect 'claims success, does nothing'   fail      opus   'true'
 expect 'asks about the specification'   blocked   opus   'echo "which value?" > docs/questions/TST-001.md'

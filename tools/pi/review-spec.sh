@@ -42,7 +42,7 @@ if [[ -f $TMP/work/$REPORT && ! -L $TMP/work/$REPORT ]]; then
   VERDICT=$(head -n 1 "$OUT/review.md")
 fi
 OUTCOME=error
-if [[ $PI_EXIT -eq 0 ]]; then
+if [[ $AGENT_EXIT -eq 0 ]]; then
   if [[ -s $OUT/outside.txt || -s $OUT/inputs-changed.txt || -n $(refused_requests) ]]; then OUTCOME=violation
   elif [[ $VERDICT == 'Verdict: approve' ]]; then OUTCOME=approved
   elif [[ $VERDICT == 'Verdict: revise' ]]; then OUTCOME=revise

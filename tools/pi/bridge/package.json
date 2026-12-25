@@ -1,7 +1,0 @@
-{
-  "name": "freebios-88va-bridge",
-  "private": true,
-  "dependencies": {
-    "pi-claude-bridge": "0.13.4"
-  }
-}

@@ -16,7 +16,7 @@ GIT_DIR_ABS=$(g rev-parse --absolute-git-dir)
 prepare() {
 THINKING=$3
 case $1 in
-  opus)  PROVIDER=claude-bridge; MODEL=claude-opus-5-6; SECRET=$CLAUDE_TOKEN_FILE ;;
+  opus)  PROVIDER=anthropic;    MODEL=claude-opus-5-6; SECRET=$CLAUDE_TOKEN_FILE ;;
   codex) PROVIDER=openai-codex;  MODEL=gpt-6.3-astra;   SECRET=$CODEX_AUTH_FILE ;;
   *) die "unknown model choice: $1" ;;
 esac
@@ -136,7 +136,10 @@ done
 g archive "$BASE" -- "${present[@]}" | tar -x -C "$TMP/work"
 }
 
-# run_agent: run one pi session on $OUT/task.md in the isolated work folder.
+# The only tools of Claude Code that a session gets. All of them work in the container.
+CLAUDE_TOOLS=Read,Write,Edit,Bash,Grep,Glob
+
+# run_agent: run one agent, without memory, on $OUT/task.md in the isolated work folder.
 run_agent() {
 cp "$HERE"/agent/* "$TMP/agent/"
 (cd "$TMP/work" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum) > "$OUT/input.sha256"
@@ -166,34 +169,43 @@ for _ in $(seq 50); do
 done
 [[ $GW_STATE == *'gateway ready'* ]] || die "gateway did not start: $GW_STATE"
 
-PI_VERSION=$(docker run --rm --network none "${LOCKED[@]}" "$IMAGE_ID" pi --version 2>/dev/null | tail -n 1)
-
-# The bridge starts Claude Code in the agent container. Claude Code gets the address of
-# the gateway and a placeholder; the gateway puts the real token in its place.
-PROVIDER_ENV=(); PROVIDER_ARGS=()
-if [[ $PROVIDER == claude-bridge ]]; then
-  PROVIDER_ENV=(--env ANTHROPIC_BASE_URL=http://gateway:8080 --env CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-placeholder)
-  PROVIDER_ARGS=(-e /opt/bridge/node_modules/pi-claude-bridge/src/index.ts)
+# Claude runs in Claude Code, the other model in pi. Both get the address of the gateway
+# and a placeholder; the gateway puts the real token in its place.
+if [[ $PROVIDER == anthropic ]]; then
+  TOOL_NAME='Claude Code'; VERSION_CMD=(claude --version)
+  AGENT_INPUT=$OUT/task.md
+  AGENT_ENV=(--env ANTHROPIC_BASE_URL=http://gateway:8080 --env CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-placeholder
+             --env CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 --env CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
+             --env CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 --env DISABLE_AUTO_COMPACT=1
+             --env ENABLE_TOOL_SEARCH=false)
+  # No settings, CLAUDE.md, skills, hooks, plugins or MCP servers. The container is the
+  # sandbox, so no permission is asked for. The transcript goes to stdout.txt.
+  AGENT_CMD=(claude -p --safe-mode --setting-sources '' --strict-mcp-config --disable-slash-commands
+             --no-session-persistence --dangerously-skip-permissions --tools "$CLAUDE_TOOLS"
+             --model "$MODEL" --effort "$THINKING" --output-format stream-json --verbose)
+else
+  TOOL_NAME=pi; VERSION_CMD=(pi --version)
+  AGENT_INPUT=/dev/null
+  AGENT_ENV=(--env PI_OFFLINE=1)
+  AGENT_CMD=(pi -p --offline --agent-dir /agent --session-dir /log
+             -nc -ne -ns -np -na --no-themes --no-mcp --tools read,bash,edit,write,grep,find,ls
+             --provider "$PROVIDER" --model "$MODEL" --thinking "$THINKING" @/task.md)
 fi
+VERSION=$(docker run --rm --network none "${LOCKED[@]}" "$IMAGE_ID" "${VERSION_CMD[@]}" 2>/dev/null | tail -n 1)
+VERSION=${VERSION%% *}
 
 STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 set +e
 timeout --kill-after=30s "$SESSION_TIMEOUT" \
-  docker run --name "$AGENT" --network "$NET" --dns 127.0.0.1 "${LOCKED[@]}" \
-    --env PI_OFFLINE=1 "${PROVIDER_ENV[@]}" \
+  docker run -i --name "$AGENT" --network "$NET" --dns 127.0.0.1 "${LOCKED[@]}" "${AGENT_ENV[@]}" \
     --mount "type=bind,src=$TMP/work,dst=/work" \
     --mount "type=bind,src=$TMP/agent,dst=/agent" \
     --mount "type=bind,src=$OUT/pi,dst=/log" \
     --mount "type=bind,src=$OUT/task.md,dst=/task.md,readonly" \
     ${EXTRA_MOUNTS[@]+"${EXTRA_MOUNTS[@]}"} \
-    "$IMAGE_ID" \
-    pi -p --offline --agent-dir /agent --session-dir /log \
-       -nc -ne -ns -np -na --no-themes --no-mcp "${PROVIDER_ARGS[@]}" \
-       --tools read,bash,edit,write,grep,find,ls \
-       --provider "$PROVIDER" --model "$MODEL" --thinking "$THINKING" \
-       @/task.md \
-    > "$OUT/stdout.txt" 2> "$OUT/stderr.txt" < /dev/null
-PI_EXIT=$?
+    "$IMAGE_ID" "${AGENT_CMD[@]}" \
+    > "$OUT/stdout.txt" 2> "$OUT/stderr.txt" < "$AGENT_INPUT"
+AGENT_EXIT=$?
 set -e
 docker rm -f "$AGENT" >/dev/null 2>&1 || true
 docker stop --time 10 "$GW" >/dev/null 2>&1 || true
@@ -232,8 +244,8 @@ close_session() {
 ROLE=$1; OUTCOME=$2; TREE=$3
 TEST=${TEST:-}; VERIFY_LINE=${VERIFY_LINE:-}; VERIFY_EXIT=${VERIFY_EXIT:-null}
 export TEST_UPSTREAM=${TEST_UPSTREAM:-}
-export ROLE ID SPEC TEST EVIDENCE PROVIDER MODEL THINKING BASE TREE IMAGE_ID PI_VERSION STARTED ENDED \
-       PI_EXIT VERIFY_EXIT OUTCOME VERIFY_LINE
+export ROLE ID SPEC TEST EVIDENCE PROVIDER MODEL THINKING BASE TREE IMAGE_ID TOOL_NAME VERSION STARTED ENDED \
+       AGENT_EXIT VERIFY_EXIT OUTCOME VERIFY_LINE
 python3 - "$OUT" "$SECRET" <<'PY' || die "record failed; the unpacked log stays in $OUT"
 import hashlib, json, os, pathlib, sys
 out = pathlib.Path(sys.argv[1])
@@ -250,11 +262,11 @@ requests = out / "gateway/requests.jsonl"
 rows = [json.loads(x) for x in requests.read_text().splitlines()] if requests.exists() else []
 run = {k.lower(): env[k] for k in (
     "ROLE", "ID", "SPEC", "TEST", "EVIDENCE", "PROVIDER", "MODEL", "THINKING", "BASE", "TREE",
-    "IMAGE_ID", "PI_VERSION", "STARTED", "ENDED", "OUTCOME")}
+    "IMAGE_ID", "TOOL_NAME", "VERSION", "STARTED", "ENDED", "OUTCOME")}
 if env["TEST_UPSTREAM"]:
     run["test_upstream"] = env["TEST_UPSTREAM"]
 run["verify_command"] = env["VERIFY_LINE"]
-run["pi_exit"] = int(env["PI_EXIT"])
+run["agent_exit"] = int(env["AGENT_EXIT"])
 run["verify_exit"] = json.loads(env["VERIFY_EXIT"])
 run["model_requests"] = sum("body" in r for r in rows)
 run["refused_requests"] = [r["refused"] for r in rows if "refused" in r]
@@ -275,7 +287,7 @@ Role: $ROLE
 Spec: $SPEC
 Evidence: $EVIDENCE
 Session: $ID
-Tool: pi $PI_VERSION, $PROVIDER/$MODEL, $THINKING
+Tool: $TOOL_NAME $VERSION, $PROVIDER/$MODEL, $THINKING
 ${TEST:+Test: $TEST
 }Outcome: $OUTCOME
 Log-SHA256: $LOG_SHA

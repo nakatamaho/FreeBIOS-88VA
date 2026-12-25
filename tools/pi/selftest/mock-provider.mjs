@@ -27,7 +27,7 @@ http.createServer(async (req, res) => {
       send({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } });
       send({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "done" } });
     } else {
-      send({ type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "toolu_1", name: body.tools.find((tool) => /bash$/.test(tool.name)).name, input: {} } });
+      send({ type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "toolu_1", name: body.tools.find((tool) => /^bash$/i.test(tool.name)).name, input: {} } });
       send({ type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: args } });
     }
     send({ type: "content_block_stop", index: 0 });

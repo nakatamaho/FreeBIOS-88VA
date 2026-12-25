@@ -76,7 +76,7 @@ fi
 
 OUTCOME=error
 DRAFT=
-if [[ $PI_EXIT -eq 0 ]]; then
+if [[ $AGENT_EXIT -eq 0 ]]; then
   if [[ -s $OUT/outside.txt || -n $(refused_requests) ]]; then OUTCOME=violation
   elif [[ $MODE == plan && -f $TMP/work/$INCIDENT ]] && grep -Fx "$INCIDENT" "$OUT/changed.txt" >/dev/null; then OUTCOME=contaminated
   elif [[ $MODE == plan ]]; then

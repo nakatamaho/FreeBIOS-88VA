@@ -1,6 +1,6 @@
-# pi による観測、審査、実装
+# 観測、審査、実装の起動
 
-1回の起動で、仕様1件を、記憶のない新しい pi に渡す。結果は成否にかかわらず、コミット1つとログ1件になる。
+1回の起動で、仕様1件を、記憶のない新しいエージェントに渡す。**Claude は Claude Code（`claude -p`）、GPT は pi で動かす。**結果は成否にかかわらず、コミット1つとログ1件になる。
 
 ```sh
 tools/pi/observe.sh plan KBD-012                   # 測定の計画と測定プログラム。Opus 5.6 high
@@ -41,7 +41,7 @@ tools/pi/run-session.sh KBD-012 T_KBD_012 codex    # GPT-6.3 Astra medium、Chat
    docker build -t freebios-88va-implementer -f tools/pi/Containerfile tools/pi
    ```
 
-3. 認証情報を置く（`chmod 600`）。読めるのは中継コンテナだけで、pi には渡らない。**どちらもプランのログインで、従量課金の API キーは使わない。**
+3. 認証情報を置く（`chmod 600`）。読めるのは中継コンテナだけで、エージェントには渡らない。**どちらもプランのログインで、従量課金の API キーは使わない。**
 
    ```sh
    umask 077; mkdir -p ~/.config/freebios-88va/codex
@@ -57,7 +57,7 @@ tools/pi/run-session.sh KBD-012 T_KBD_012 codex    # GPT-6.3 Astra medium、Chat
 
    codex のログインは自動更新しない。期限が近いと起動を拒否するので、同じ手順でログインし直す。
 
-   Claude は、拡張 `pi-claude-bridge` がコンテナの中で Claude Code を動かして使う。Claude Code には中継の番地と偽のトークンだけを渡し、中継が本物に差し替える。版は `bridge/package-lock.json` で固定する。Claude Code の道具、設定、記憶、MCP は使わせず、道具は pi のものだけにする。
+   Claude Code には中継の番地と偽のトークンだけを渡し、中継が本物に差し替える。版は `claude-code/package-lock.json` で固定する。道具は `Read`、`Write`、`Edit`、`Bash`、`Grep`、`Glob` だけとし、設定、`CLAUDE.md`、記憶、スキル、フック、MCP は使わせない。許可の確認は出さない。閉じ込めるのはコンテナの役目である。
 
 4. 自己試験を通す。認証情報は使わず、課金も発生しない。約9分かかる。
 
@@ -168,9 +168,9 @@ Evidence: MEAS-034, DOC-002
 | `fail` | 試験に不合格、または根拠のない数値がある（`constants.txt`） | 仕様が足りているかを見て、新しいセッションで再実行する |
 | `blocked` | 仕様への質問を書いて停止 | 観測側が仕様を直す |
 | `violation` | 見せていない場所への書込み、試験や仕様の変更、中継が拒否した通信 | ログを調べる。変更はコミットに入れない |
-| `error` | pi の異常終了、時間切れ | ログを見て再実行する |
+| `error` | エージェントの異常終了、時間切れ | ログを見て再実行する |
 
-- 合否は pi の申告ではなく、起動スクリプトが決める。
+- 合否はエージェントの申告ではなく、起動スクリプトが決める。
 - コミットは `session/<ID>` ブランチにでき、作業中のチェックアウトには触れない。
 - ログは `LOG_ROOT` に `<ID>.tar.xz` で残り、`index.tsv` に判定とハッシュが並ぶ。途中で止めたセッションは圧縮せず、`interrupted` と記録する。
 
@@ -180,12 +180,13 @@ Evidence: MEAS-034, DOC-002
 |---|---|
 | `gateway/requests.jsonl`、`blobs.jsonl` | **モデルに送った全内容。** 同じ部分は1回だけ保存し、ハッシュで参照する |
 | `gateway/responses/` | モデルから返ったデータそのもの |
-| `pi/*.jsonl` | pi のセッション記録 |
+| `stdout.txt` | エージェントの出力。Claude Code ではセッションの記録全体（JSON Lines） |
+| `pi/*.jsonl` | pi のセッション記録（`codex` のときだけ） |
 | `review.md` | 審査報告（審査のときだけ） |
 | `task.md`、`input.sha256` | 与えたプロンプトと、見せた全ファイルのハッシュ |
 | `runner.sha256` | 起動スクリプト一式のハッシュ |
 | `result.patch`、`verify.txt`、`constants.txt` | 変更内容と、試験の出力、定数の検査の出力 |
-| `run.json` | モデル、イメージ、pi の版、コミット、判定、全ファイルのハッシュ |
+| `run.json` | モデル、イメージ、動かしたプログラムと版、コミット、判定、全ファイルのハッシュ |
 
 `pi/` は pi 自身が書き換えられる場所にある。食い違ったときは `gateway/` を正とする。
 
@@ -196,6 +197,7 @@ Evidence: MEAS-034, DOC-002
 - `DOC` の要点が原典と合っているかは、審査側には確かめられない。原典を見せないためである。マージする人が照合する。
 - Docker の隔離に依存する。カーネルの欠陥を突く攻撃までは想定しない。
 - 中継は、サーバー側の検索や外部ファイルの取得につながる項目を既知の形式で拒否する。API に新しい項目が増えたら `gateway.mjs` を見直す。
-- Claude のプランを pi から使う条件は、Anthropic が変えることがある。拡張は第三者が作ったもので、Claude Code は中身が公開されていない。どちらも、版を替えたら自己試験をやり直す。
-- Claude Code は、OS の種類、日付、作業フォルダの場所を依頼に書き足す。送った全文は中継の記録に残る。
+- Claude と GPT では、動かすプログラムが違う。既定の指示文も道具も同じではないので、結果の差がモデルの差とは限らない。
+- プランのログインを使える条件は、提供側が変えることがある。Claude Code は中身が公開されていない。版を替えたら自己試験をやり直す。
+- Claude Code は、自分の指示文と、OS の種類、日付、作業フォルダの場所を依頼に書き足す。送った全文は中継の記録に残る。
 - `session.conf` の `TEST_UPSTREAM` は自己試験用。設定して動かすと `run.json` に残る。

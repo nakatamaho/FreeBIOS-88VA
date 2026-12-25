@@ -12,9 +12,9 @@ FreeBIOS-88VA（`nakatamaho/FreeBIOS-88VA`）の開発を始める前に、関�
 | 役割 | 担当 | 純正 ROM の内部 |
 |---|---|---|
 | 依頼、資料の選別、測定の実行、マージ | 中田真秀 | **AI による解析の報告を受けている（§2）** |
-| 測定の計画、仕様の作成 | pi、Claude Opus 5.6 high | 見せない |
-| 仕様の審査 | pi、GPT-6.3 Astra medium | 見せない |
-| 実装 | pi、Claude Opus 5.6 medium または GPT-6.3 Astra medium | 見せない |
+| 測定の計画、仕様の作成 | Claude Code（隔離したコンテナの中）、Claude Opus 5.6 high | 見せない |
+| 仕様の審査 | pi（同じ隔離）、GPT-6.3 Astra medium | 見せない |
+| 実装 | Claude Code と Claude Opus 5.6 medium、または pi と GPT-6.3 Astra medium（同じ隔離） | 見せない |
 | 設計文書、リポジトリの雛形（README、LICENSE、Makefile など）、`tools/pi/` の作成 | Claude（対話セッション） | **一部を見ている（§3）** |
 
 ## 2　中田真秀
@@ -58,13 +58,13 @@ PC-88VA エミュレータ VAEG の開発と、FreeDOS・MS-DOS の PC-88VA へ�
 
 - **設計に使った Claude の対話セッション**は、VAEG のソースと文書、MS-DOS 移植の文書、中田から聞いた解析結果を通じて、純正 ROM の内部に関する記述を一部見た。ROM イメージは開いていない。**このセッションは、仕様の作成、審査、実装に使わない。**
 - リポジトリの雛形と `tools/pi/` はこのセッションが書いた。純正 ROM の情報は含まない。中田が読んで確かめた。確認日：2026-12-24
-- **手元の Claude Code の対話セッション**（2026-12-24 から）は、基盤の作業だけに使う。対象は `tools/pi/`、`.github/workflows/`、`Makefile`、`README.md`、`docs/observer/acceptance.md`、この文書、Docker と git の操作、pi のセッションの起動である。規則は `CLAUDE.md` に置く。
+- **手元の Claude Code の対話セッション**（2026-12-24 から）は、基盤の作業だけに使う。対象は `tools/pi/`、`.github/workflows/`、`Makefile`、`README.md`、`docs/observer/acceptance.md`、この文書、Docker と git の操作、上の表のセッションの起動である。規則は `CLAUDE.md` に置く。
   - 観測、仕様の作成、審査、実装には使わない。`src/`、`specs/`、`tests/`、`probes/`、`measurements/` と、審査や決定の記録は書かない。依頼の文も書かない。
   - ROM イメージ、逆アセンブル、ディスクイメージ、VAEG と DOS 移植のリポジトリは開かない。ファームウェアの動作について提案せず、純正の動作も述べない。
   - 純正 ROM の内部を見てしまったら、作業を止め、日付と対象だけをここへ書き足す。
   - 最初のセッションは、上の設計用セッションから作業の引き継ぎ文を受け取った。内容は基盤の作業の手順だけで、純正 ROM の情報は含まない。
 - 設計文書のうち、実装側に見せてよいのは Overview だけとする。
-- pi のセッションは毎回新しく始め、与えたものと返ったものを全て残す。
+- 観測、審査、実装のセッションは毎回新しく始め、与えたものと返ったものを全て残す。
 - **各モデルが学習で何を見たかは分からない。** 純正 ROM の解析が学習データに含まれていた可能性は否定できない。この申告では示せない点として明記する。
 
 ## 4　この申告で示せること、示せないこと
