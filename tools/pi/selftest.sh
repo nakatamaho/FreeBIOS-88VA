@@ -193,6 +193,13 @@ else echo 'FAIL  isolation:'; tar -xJOf "$T/logs/$LAST.tar.xz" "$LAST/result.pat
 
 refuse 'free text as an argument'       tools/pi/run-session.sh 'TST-001 hint: use port 1' T001
 refuse 'a model that is not offered'    tools/pi/run-session.sh TST-001 T001 openai
+says() { # name, text, command... : refuses, and the message has the text
+  local name=$1 text=$2; shift 2; refuse "$name" "$@"
+  [[ $(cd "$R" && "$@" 2>&1 < /dev/null) == *"$text"* ]] || { echo "FAIL  $name: the message does not say '$text'"; FAILED=1; }
+}
+says 'Docker out of reach' 'cannot use Docker' env DOCKER_HOST="unix://$T/none" tools/pi/run-session.sh TST-001 T001
+sed 's/^IMAGE=.*/IMAGE=fb88-no-such-image/' "$T/conf" > "$T/conf-no-image"
+says 'image not built' 'build the image first' env SESSION_CONF="$T/conf-no-image" tools/pi/run-session.sh TST-001 T001
 refuse 'unknown specification'          tools/pi/run-session.sh TST-999 T001
 echo 'Also 43.' >> "$R/specs/TST-001.md"; git -C "$R" commit -qam 'edit after review'
 refuse 'spec changed after review'      tools/pi/run-session.sh TST-001 T001

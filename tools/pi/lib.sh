@@ -34,6 +34,7 @@ fi
 LOG_ROOT=$(mkdir -p "$LOG_ROOT" && cd "$LOG_ROOT" && pwd)
 [[ $LOG_ROOT/ != "$REPO"/* ]] || die "LOG_ROOT must be outside the main repository"
 BASE=$(g rev-parse --verify "$2^{commit}") || die "no such commit: $2"
+docker version >/dev/null 2>&1 || die "cannot use Docker from this shell; is it running, and is 'docker' among the groups that 'id' shows?"
 IMAGE_ID=$(docker image inspect --format '{{.Id}}' "$IMAGE") || die "build the image first"
 }
 
