@@ -1,13 +1,5 @@
 {
   "providers": {
-    "anthropic": {
-      "baseUrl": "http://gateway:8080",
-      "apiKey": "dummy"
-    },
-    "openai": {
-      "baseUrl": "http://gateway:8080/v1",
-      "apiKey": "dummy"
-    },
     "openai-codex": {
       "baseUrl": "http://gateway:8080",
       "apiKey": "e30.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiZHVtbXkifX0.x"

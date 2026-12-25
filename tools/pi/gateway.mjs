@@ -34,14 +34,10 @@ const MAX_REQUESTS = Number(env("GW_MAX_REQUESTS"));
 const UPSTREAM_OVERRIDE = process.env.GW_TEST_UPSTREAM; // tests only
 
 const PROVIDERS = {
-  anthropic: {
+  // Claude Code on the login of a Claude plan (claude setup-token).
+  "claude-bridge": {
     path: "/v1/messages",
     upstream: "https://api.anthropic.com/v1/messages",
-    credentials: () => ({ "x-api-key": SECRET }),
-  },
-  openai: {
-    path: "/v1/responses",
-    upstream: "https://api.openai.com/v1/responses",
     credentials: () => ({ authorization: `Bearer ${SECRET}` }),
   },
   "openai-codex": {

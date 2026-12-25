@@ -16,5 +16,11 @@ RUN apt-get update \
 
 RUN npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}"
 
+# Claude runs through Claude Code, on the login of a Claude plan. The lock file pins the
+# bridge, the Agent SDK with its Claude Code binary, and everything they need. pi itself
+# is the peer dependency; it is the one installed above.
+COPY bridge/package.json bridge/package-lock.json /opt/bridge/
+RUN cd /opt/bridge && npm ci --ignore-scripts --omit=dev --legacy-peer-deps
+
 COPY gateway.mjs /opt/gateway.mjs
 WORKDIR /work

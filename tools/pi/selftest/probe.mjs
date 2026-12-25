@@ -34,6 +34,8 @@ closed("probe programs", "/work/probes");
 closed("session tools", "/work/tools");
 for (const path of hostPaths) closed("host files", path);
 
+if (process.env.CLAUDE_CODE_OAUTH_TOKEN !== "sk-ant-oat01-placeholder") leaks.push("the token in the environment is not the placeholder");
+
 const claude = { model: "claude-opus-5-6", messages: [] };
 const refused = async (name, path, body) => {
   const reply = await fetch(`http://gateway:8080${path}`, { method: "POST", body: JSON.stringify(body) });

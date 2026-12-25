@@ -7,6 +7,11 @@ http.createServer(async (req, res) => {
   let text = "";
   for await (const chunk of req) text += chunk;
   const body = JSON.parse(text);
+  // Only the gateway knows the credential. A request with anything else is turned away.
+  if (req.headers.authorization !== (body.messages ? "Bearer selftest-claude-credential" : "Bearer selftest-access-credential")) {
+    res.writeHead(401, { "content-type": "application/json" });
+    return res.end(JSON.stringify({ type: "error", error: { type: "authentication_error", message: "wrong credential" } }));
+  }
   const items = body.messages ?? body.input;
   const done = /tool_result|call_output/.test(JSON.stringify(items));
   const args = JSON.stringify({ command: readFileSync("/scenario", "utf8") });
@@ -19,7 +24,7 @@ http.createServer(async (req, res) => {
       send({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } });
       send({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "done" } });
     } else {
-      send({ type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "t1", name: "bash", input: {} } });
+      send({ type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "toolu_1", name: body.tools.find((tool) => /bash$/.test(tool.name)).name, input: {} } });
       send({ type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: args } });
     }
     send({ type: "content_block_stop", index: 0 });

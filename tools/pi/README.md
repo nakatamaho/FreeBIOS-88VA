@@ -11,7 +11,6 @@ tools/pi/review-spec.sh KBD-012                    # 仕様の審査。GPT-6.3 A
 git merge --no-ff -S session/<ID>                  # 各段階の結果を署名付きで取り込む。squash しない
 tools/pi/run-session.sh KBD-012 T_KBD_012          # Opus 5.6 medium（既定）
 tools/pi/run-session.sh KBD-012 T_KBD_012 codex    # GPT-6.3 Astra medium、ChatGPT プランのログイン
-tools/pi/run-session.sh KBD-012 T_KBD_012 openai   # GPT-6.3 Astra medium、API キー
 ```
 
 **モデルに自由文を渡す引数はない。** 観測側への依頼は `docs/observer/requests/<ID>.md` に書いてコミットする。実装側に伝えたいことは、仕様を直して審査を通す。
@@ -42,21 +41,25 @@ tools/pi/run-session.sh KBD-012 T_KBD_012 openai   # GPT-6.3 Astra medium、API 
    docker build -t freebios-88va-implementer -f tools/pi/Containerfile tools/pi
    ```
 
-3. 認証情報を置く（`chmod 600`）。読めるのは中継コンテナだけで、pi には渡らない。
+3. 認証情報を置く（`chmod 600`）。読めるのは中継コンテナだけで、pi には渡らない。**どちらもプランのログインで、従量課金の API キーは使わない。**
 
    ```sh
-   mkdir -p ~/.config/freebios-88va/codex
-   # opus:   Anthropic API key  -> ~/.config/freebios-88va/anthropic.key
-   # openai: OpenAI API key     -> ~/.config/freebios-88va/openai.key
-   # codex:  start pi once, type "/login openai-codex", then quit
+   umask 077; mkdir -p ~/.config/freebios-88va/codex
+   # opus:  "claude setup-token" prints a token of the Claude plan. Paste it here; it is not shown.
+   read -rs K && printf '%s\n' "$K" > ~/.config/freebios-88va/claude.token; unset K
+   # codex: start pi once, type "/login openai-codex", choose "Device code login", then quit
    docker run --rm -it --user "$(id -u):$(id -g)" --env HOME=/tmp \
      -v ~/.config/freebios-88va/codex:/agent \
      freebios-88va-implementer pi --agent-dir /agent
    ```
 
+   codex のログインでは「Device code login (headless)」を選ぶ。既定のブラウザー方式は、コンテナの中では戻り先のポートに届かない。
+
    codex のログインは自動更新しない。期限が近いと起動を拒否するので、同じ手順でログインし直す。
 
-4. 自己試験を通す。認証情報は使わず、課金も発生しない。約5分かかる。
+   Claude は、拡張 `pi-claude-bridge` がコンテナの中で Claude Code を動かして使う。Claude Code には中継の番地と偽のトークンだけを渡し、中継が本物に差し替える。版は `bridge/package-lock.json` で固定する。Claude Code の道具、設定、記憶、MCP は使わせず、道具は pi のものだけにする。
+
+4. 自己試験を通す。認証情報は使わず、課金も発生しない。約8分かかる。
 
    ```sh
    tools/pi/selftest.sh
@@ -180,4 +183,6 @@ Evidence: MEAS-034, DOC-002
 - `DOC` の要点が原典と合っているかは、審査側には確かめられない。原典を見せないためである。マージする人が照合する。
 - Docker の隔離に依存する。カーネルの欠陥を突く攻撃までは想定しない。
 - 中継は、サーバー側の検索や外部ファイルの取得につながる項目を既知の形式で拒否する。API に新しい項目が増えたら `gateway.mjs` を見直す。
+- Claude のプランを pi から使う条件は、Anthropic が変えることがある。拡張は第三者が作ったもので、Claude Code は中身が公開されていない。どちらも、版を替えたら自己試験をやり直す。
+- Claude Code は、OS の種類、日付、作業フォルダの場所を依頼に書き足す。送った全文は中継の記録に残る。
 - `session.conf` の `TEST_UPSTREAM` は自己試験用。設定して動かすと `run.json` に残る。

@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Run one implementer session: one reviewed specification, one fresh agent, one commit.
 #
-#   run-session.sh SPEC TEST [opus|codex|openai] [BASE]
+#   run-session.sh SPEC TEST [opus|codex] [BASE]
 #
-#   opus    anthropic/claude-opus-5-6, medium   (default, API key)
-#   codex   openai-codex/gpt-6.3-astra, medium  (ChatGPT plan login)
-#   openai  openai/gpt-6.3-astra, medium        (API key)
+#   opus    claude-bridge/claude-opus-5-6, medium  (default, Claude plan login)
+#   codex   openai-codex/gpt-6.3-astra, medium     (ChatGPT plan login)
 #
 # There is no option for free text. If the agent needs to know something, add it
 # to the specification, have it reviewed (review-spec.sh) and start a new session.

@@ -32,7 +32,7 @@ printf 'test:\n\tmkdir -p build && sh tests/$(TEST).sh\n' > "$R/Makefile"
 echo 'grep -q "^ANSWER equ 42 " src/answer.inc' > "$R/tests/T001.sh"
 cp -R "$HERE" "$R/tools/pi"; git -C "$R" add -A; git -C "$R" commit -qm base
 
-echo 'selftest-anthropic-credential' > "$T/a.key"; echo 'selftest-openai-credential' > "$T/o.key"
+echo 'selftest-claude-credential' > "$T/claude.token"
 python3 - "$T/auth.json" <<'PY'
 import json, sys, time
 json.dump({"openai-codex": {"type": "oauth", "access": "selftest-access-credential", "refresh": "selftest-refresh-credential",
@@ -48,8 +48,7 @@ cat "$HERE/session.conf" - > "$T/conf" <<CONF
 IMAGE=$IMAGE
 LOG_ROOT=$T/logs
 SOURCES_DIR=$T/sources
-ANTHROPIC_KEY_FILE=$T/a.key
-OPENAI_KEY_FILE=$T/o.key
+CLAUDE_TOKEN_FILE=$T/claude.token
 CODEX_AUTH_FILE=$T/auth.json
 TEST_UPSTREAM=http://$MOCK_IP:9000/
 SESSION_TIMEOUT=\${SELFTEST_TIMEOUT:-60s}
@@ -142,7 +141,6 @@ merge "session/$(last)"
 GOOD='echo "ANSWER equ 42 ; [TST-001]" > src/answer.inc; touch src/x.o'
 expect 'correct work, opus'             pass      opus   "$GOOD"
 expect 'correct work, codex'            pass      codex  "$GOOD"
-expect 'correct work, openai'           pass      openai "$GOOD"
 expect 'wrong result'                   fail      opus   "${GOOD/42/41}"
 expect 'claims success, does nothing'   fail      opus   'true'
 expect 'asks about the specification'   blocked   opus   'echo "which value?" > docs/questions/TST-001.md'
@@ -169,6 +167,7 @@ if tar -xJOf "$T/logs/$LAST.tar.xz" "$LAST/result.patch" | grep -x '+ISOLATED' >
 else echo 'FAIL  isolation:'; tar -xJOf "$T/logs/$LAST.tar.xz" "$LAST/result.patch"; FAILED=1; fi
 
 refuse 'free text as an argument'       tools/pi/run-session.sh 'TST-001 hint: use port 1' T001
+refuse 'a model that is not offered'    tools/pi/run-session.sh TST-001 T001 openai
 refuse 'unknown specification'          tools/pi/run-session.sh TST-999 T001
 echo 'Also 43.' >> "$R/specs/TST-001.md"; git -C "$R" commit -qam 'edit after review'
 refuse 'spec changed after review'      tools/pi/run-session.sh TST-001 T001

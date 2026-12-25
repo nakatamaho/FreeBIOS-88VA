@@ -16,9 +16,8 @@ GIT_DIR_ABS=$(g rev-parse --absolute-git-dir)
 prepare() {
 THINKING=$3
 case $1 in
-  opus)   PROVIDER=anthropic;    MODEL=claude-opus-5-6; SECRET=$ANTHROPIC_KEY_FILE ;;
-  codex)  PROVIDER=openai-codex; MODEL=gpt-6.3-astra;   SECRET=$CODEX_AUTH_FILE ;;
-  openai) PROVIDER=openai;       MODEL=gpt-6.3-astra;   SECRET=$OPENAI_KEY_FILE ;;
+  opus)  PROVIDER=claude-bridge; MODEL=claude-opus-5-6; SECRET=$CLAUDE_TOKEN_FILE ;;
+  codex) PROVIDER=openai-codex;  MODEL=gpt-6.3-astra;   SECRET=$CODEX_AUTH_FILE ;;
   *) die "unknown model choice: $1" ;;
 esac
 for tool in docker git python3 sha256sum tar timeout xz; do
@@ -169,11 +168,19 @@ done
 
 PI_VERSION=$(docker run --rm --network none "${LOCKED[@]}" "$IMAGE_ID" pi --version 2>/dev/null | tail -n 1)
 
+# The bridge starts Claude Code in the agent container. Claude Code gets the address of
+# the gateway and a placeholder; the gateway puts the real token in its place.
+PROVIDER_ENV=(); PROVIDER_ARGS=()
+if [[ $PROVIDER == claude-bridge ]]; then
+  PROVIDER_ENV=(--env ANTHROPIC_BASE_URL=http://gateway:8080 --env CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-placeholder)
+  PROVIDER_ARGS=(-e /opt/bridge/node_modules/pi-claude-bridge/src/index.ts)
+fi
+
 STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 set +e
 timeout --kill-after=30s "$SESSION_TIMEOUT" \
   docker run --name "$AGENT" --network "$NET" --dns 127.0.0.1 "${LOCKED[@]}" \
-    --env PI_OFFLINE=1 \
+    --env PI_OFFLINE=1 "${PROVIDER_ENV[@]}" \
     --mount "type=bind,src=$TMP/work,dst=/work" \
     --mount "type=bind,src=$TMP/agent,dst=/agent" \
     --mount "type=bind,src=$OUT/pi,dst=/log" \
@@ -181,7 +188,7 @@ timeout --kill-after=30s "$SESSION_TIMEOUT" \
     ${EXTRA_MOUNTS[@]+"${EXTRA_MOUNTS[@]}"} \
     "$IMAGE_ID" \
     pi -p --offline --agent-dir /agent --session-dir /log \
-       -nc -ne -ns -np -na --no-themes --no-mcp \
+       -nc -ne -ns -np -na --no-themes --no-mcp "${PROVIDER_ARGS[@]}" \
        --tools read,bash,edit,write,grep,find,ls \
        --provider "$PROVIDER" --model "$MODEL" --thinking "$THINKING" \
        @/task.md \
