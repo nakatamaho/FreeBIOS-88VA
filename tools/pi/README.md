@@ -59,11 +59,24 @@ tools/pi/run-session.sh KBD-012 T_KBD_012 codex    # GPT-6.3 Astra medium、Chat
 
    Claude は、拡張 `pi-claude-bridge` がコンテナの中で Claude Code を動かして使う。Claude Code には中継の番地と偽のトークンだけを渡し、中継が本物に差し替える。版は `bridge/package-lock.json` で固定する。Claude Code の道具、設定、記憶、MCP は使わせず、道具は pi のものだけにする。
 
-4. 自己試験を通す。認証情報は使わず、課金も発生しない。約8分かかる。
+4. 自己試験を通す。認証情報は使わず、課金も発生しない。約9分かかる。
 
    ```sh
    tools/pi/selftest.sh
    ```
+
+## 実際のモデルへの接続の試験
+
+自己試験は模擬サーバーを使う。実際のモデルにつながるかは、別に確かめる。
+
+```sh
+tools/pi/connect-test.sh          # opus と codex を1回ずつ
+tools/pi/connect-test.sh opus     # 片方だけ
+```
+
+使い捨てのリポジトリで、PC-88VA と無関係な小さな課題を解かせる。**プランの利用枠を使う。** 1セッションを10分、30リクエストまでに制限する。仕様の承認はスクリプトが自分で付けるので、審査の試験にはならない。本体のリポジトリには何も書かない。
+
+判定、答えたモデルの名前、リクエストの数、使ったトークンの数を表示する。同じ内容の `summary.txt`、ログ、使い捨てのリポジトリの控え（`repo.bundle`）が `LOG_ROOT/connect-<時刻>/` に残る。
 
 ## コミットの検査
 
